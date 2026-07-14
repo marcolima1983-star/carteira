@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#6366f1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Carteira">
+<link rel="manifest" href="./manifest.json">
+<title>Marco — Carteira</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--sub:#7d8590;--accent:#6366f1;--green:#3fb950;--red:#f85149;--yellow:#d29922;--orange:#db6d28}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;min-height:100dvh;overflow-x:hidden}
+.card{background:var(--card);border-radius:12px;padding:16px;border:1px solid var(--border)}
+.tabs{display:flex;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10;background:var(--bg)}
+.tab{flex:1;padding:9px 0 7px;border:none;cursor:pointer;font-size:10px;font-weight:600;background:transparent;color:var(--sub);border-bottom:2px solid transparent;transition:.2s}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-icon{font-size:15px;line-height:1}
+button{font-family:inherit}
+.btn{padding:7px 14px;border-radius:8px;border:none;cursor:pointer;font-size:11px;font-weight:700;display:flex;align-items:center;gap:5px;transition:.2s}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-full{width:100%;justify-content:center;padding:12px;font-size:13px;border-radius:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.asset-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:2px;padding:10px 12px;align-items:center;cursor:pointer;border-bottom:1px solid var(--border)}
+.asset-grid:active{background:#ffffff08}
+.tag{font-size:9px;padding:1px 5px;border-radius:4px;font-weight:600}
+.expand{padding:10px 12px 14px;background:var(--bg);border-bottom:1px solid var(--border)}
+.expand-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px}
+.signal-badge{margin-top:8px;padding:6px 10px;border-radius:8px;font-size:11px}
+.tnum{font-feature-settings:'tnum'}
+.up{color:var(--green)}.dn{color:var(--red)}
+.fade-in{animation:fadeIn .4s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+.spinner{display:inline-block;animation:spin 1s linear infinite}
+.modal-overlay{position:fixed;inset:0;background:#000a;z-index:100;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:var(--card);border-radius:16px 16px 0 0;padding:20px;width:100%;max-width:500px;max-height:80vh;overflow-y:auto;border:1px solid var(--border)}
+.modal input{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;font-family:monospace;margin-top:6px}
+.progress-bar{width:100%;height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;border-radius:3px;transition:width .5s}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ====== DATA ======
+const USDBRL = 5.17;
+const portfolio = [
+  {t:"HGLG11",q:16,pm:155.18,cp:150.30,ty:"FII",sec:"Logística",dy:8.79,div:1.10,cur:"BRL"},
+  {t:"HGRU11",q:16,pm:128.88,cp:129.49,ty:"FII",sec:"Renda Urbana",dy:9.65,div:0.95,cur:"BRL"},
+  {t:"KNCR11",q:19,pm:105.61,cp:107.69,ty:"FII",sec:"Recebíveis",dy:12.36,div:1.10,cur:"BRL"},
+  {t:"MXRF11",q:200,pm:9.90,cp:9.74,ty:"FII",sec:"Papel",dy:12.27,div:0.10,cur:"BRL"},
+  {t:"VISC11",q:14,pm:110.26,cp:104.99,ty:"FII",sec:"Shoppings",dy:9.40,div:0.84,cur:"BRL"},
+  {t:"COIN11",q:108,pm:85.54,cp:37.40,ty:"ETF",sec:"Crypto/BTC",dy:52.87,div:1.04,cur:"BRL"},
+  {t:"SCHD",q:11.5215,pm:31.68,cp:31.70,ty:"ETF Int.",sec:"Dividendos USA",dy:3.35,div:0.27,cur:"USD"},
+  {t:"BTC",q:0.00533468,pm:334072.52,cp:305896.52,ty:"Crypto",sec:"Bitcoin",dy:0,div:0,cur:"BRL"},
+  {t:"SOL",q:2.588,pm:382.57,cp:379.74,ty:"Crypto",sec:"Solana",dy:0,div:0,cur:"BRL"},
+  {t:"ETH",q:0.099245,pm:8978.69,cp:8163.79,ty:"Crypto",sec:"Ethereum",dy:0,div:0,cur:"BRL"},
+];
+
+const macro = [
+  {label:"Selic",value:"14,25%",note:"Copom cortou 0,25 p.p."},
+  {label:"Dólar",value:"R$ 5,17",note:"Real forte com carry trade"},
+  {label:"Fed Funds",value:"3,50-3,75%",note:"FOMC hawkish"},
+];
+
+const news = [
+  {cat:"FII",title:"MXRF11 pode captar até R$ 1,25 bi em nova emissão",impact:"neutro",tk:"MXRF11"},
+  {cat:"FII",title:"HGRU11 aprova 6ª emissão de até R$ 1,87 bi",impact:"positivo",tk:"HGRU11"},
+  {cat:"FII",title:"VISC11: NOI por m² sobe 15,3% no ano",impact:"positivo",tk:"VISC11"},
+  {cat:"Crypto",title:"Bitcoin abaixo de US$ 60K com ETF outflows",impact:"negativo",tk:"BTC"},
+  {cat:"ETF",title:"COIN11: queda de 44% levanta alertas sobre estratégia",impact:"negativo",tk:"COIN11"},
+  {cat:"Macro",title:"Copom corta Selic para 14,25% — mercado vê 13% no fim do ano",impact:"positivo",tk:null},
+  {cat:"Macro",title:"Fed mantém juros e sinaliza tom mais duro",impact:"negativo",tk:null},
+  {cat:"ETF",title:"SCHD sobe ~20% no ano com rotação para dividendos",impact:"positivo",tk:"SCHD"},
+];
+
+const aiQuestions = [
+  {icon:"📋",label:"Diagnóstico Completo",q:"Diagnóstico completo. Nota 0-10, pontos fortes, fracos, sugestões."},
+  {icon:"💰",label:"Onde Realizar Lucro?",q:"Quais ativos realizar lucro e quais manter?"},
+  {icon:"🔄",label:"Rebalanceamento",q:"Sugira rebalanceamento ideal."},
+  {icon:"📈",label:"Próximo Aporte R$ 1K",q:"Tenho R$ 1.000 para aportar. Onde?"},
+  {icon:"⚠️",label:"Riscos Principais",q:"3 maiores riscos e como me proteger."},
+];
+
+// ====== STATE ======
+let state = {
+  tab: 'dashboard',
+  assets: JSON.parse(JSON.stringify(portfolio)),
+  expanded: null,
+  refreshing: false,
+  lastUpdate: new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),
+  aiResponse: '',
+  aiLoading: false,
+  showSettings: false,
+  apiKey: localStorage.getItem('marco_api_key') || '',
+};
+
+// ====== HELPERS ======
+const fmt = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const fmtU = v => 'US$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtN = (v,d=2) => v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtP = v => (v>=0?'+':'')+v.toFixed(2)+'%';
+const impactColor = i => i==='positivo'?'var(--green)':i==='negativo'?'var(--red)':'var(--yellow)';
+
+function calc(a){
+  const inv = a.cur==='USD' ? a.q*a.pm*USDBRL : a.q*a.pm;
+  const cur = a.cur==='USD' ? a.q*a.cp*USDBRL : a.q*a.cp;
+  const pl = cur-inv;
+  const plP = inv>0?((cur/inv)-1)*100:0;
+  const mDiv = (a.div||0)*a.q*(a.cur==='USD'?USDBRL:1);
+  return {...a,inv,cur,pl,plP,mDiv};
+}
+
+function signal(p){
+  if(p>=30)return{l:"REALIZAR PARCIAL",c:"var(--green)",i:"💰",d:"Vender 30% e realocar."};
+  if(p>=15)return{l:"MONITORAR LUCRO",c:"var(--yellow)",i:"👀",d:"Acompanhe de perto."};
+  if(p<=-40)return{l:"AVALIAR SAÍDA",c:"var(--red)",i:"🚨",d:"Tese ainda faz sentido?"};
+  if(p<=-15)return{l:"ATENÇÃO",c:"var(--orange)",i:"⚠️",d:"Aportar para baixar PM."};
+  return{l:"MANTER",c:"var(--sub)",i:"✅",d:"Posição estável."};
+}
+
+const typeColors = {FII:'#6366f1',ETF:'#3fb950','ETF Int.':'#d29922',Crypto:'#db6d28'};
+const typeLabels = {FII:'Fundos Imobiliários',ETF:'ETFs Brasil','ETF Int.':'ETFs Internacional',Crypto:'Criptomoedas'};
+
+// ====== API ======
+async function refreshPrices(){
+  if(!state.apiKey){state.showSettings=true;render();return;}
+  state.refreshing=true;render();
+  try{
+    const tickers=state.assets.map(a=>a.t).join(', ');
+    const r=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':state.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,
+        tools:[{type:'web_search_20250305',name:'web_search'}],
+        messages:[{role:'user',content:'Busque cotação ATUAL: '+tickers+'. BTC/SOL/ETH em BRL, SCHD em USD, demais em BRL. Responda SOMENTE JSON array: [{"ticker":"X","price":0.00},...]. Sem markdown.'}]
+      })
+    });
+    const d=await r.json();
+    const txt=(d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+    const m=txt.match(/\[[\s\S]*?\]/);
+    if(m){
+      const prices=JSON.parse(m[0]);
+      state.assets.forEach(a=>{const f=prices.find(p=>p.ticker===a.t);if(f&&f.price>0)a.cp=f.price;});
+    }
+    state.lastUpdate=new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  }catch(e){console.error(e);}
+  state.refreshing=false;render();
+}
+
+async function askAI(prompt){
+  if(!state.apiKey){state.showSettings=true;render();return;}
+  state.aiLoading=true;state.aiResponse='';state.tab='ai';render();
+  try{
+    const comp=state.assets.map(calc);
+    const totI=comp.reduce((s,a)=>s+a.inv,0);
+    const totC=comp.reduce((s,a)=>s+a.cur,0);
+    const totP=totI>0?((totC/totI)-1)*100:0;
+    const ctx=comp.map(a=>a.t+': '+a.q+' un, PM '+fmt(a.pm)+', Atual '+fmt(a.cp)+', P&L '+fmtP(a.plP)).join('\n');
+    const r=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':state.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,
+        messages:[{role:'user',content:'Assessor de investimentos BR.\nCarteira:\n'+ctx+'\nSelic 14,25%, USD/BRL 5,17\nTotal: '+fmt(totI)+' → '+fmt(totC)+' ('+fmtP(totP)+')\n\n'+prompt+'\n\nResposta direta, pt-BR, máx 350 palavras.'}]
+      })
+    });
+    const d=await r.json();
+    state.aiResponse=(d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n')||'Erro.';
+  }catch{state.aiResponse='Erro de conexão.';}
+  state.aiLoading=false;render();
+}
+
+// ====== RENDER ======
+function render(){
+  const comp=state.assets.map(calc);
+  const totI=comp.reduce((s,a)=>s+a.inv,0);
+  const totC=comp.reduce((s,a)=>s+a.cur,0);
+  const totPL=totC-totI;
+  const totP=totI>0?((totC/totI)-1)*100:0;
+  const totDiv=comp.reduce((s,a)=>s+a.mDiv,0);
+
+  const byType={};
+  comp.forEach(a=>{
+    if(!byType[a.ty])byType[a.ty]={cur:0,inv:0,items:[]};
+    byType[a.ty].cur+=a.cur;byType[a.ty].inv+=a.inv;byType[a.ty].items.push(a);
+  });
+
+  const plClass=totPL>=0?'up':'dn';
+
+  let h='';
+
+  // Header
+  h+=`<div style="padding:14px 16px 10px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#a78bfa);display:flex;align-items:center;justify-content:center;font-size:17px">📊</div>
+      <div><div style="font-size:15px;font-weight:700">Marco — Investimentos</div>
+      <div style="font-size:10px;color:var(--sub)">${state.lastUpdate}</div></div>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="btn" style="background:var(--border);color:var(--sub)" onclick="state.showSettings=true;render()">⚙️</button>
+      <button class="btn" style="background:${state.refreshing?'var(--card)':'var(--accent)20'};color:${state.refreshing?'var(--sub)':'var(--accent)'}" onclick="refreshPrices()" ${state.refreshing?'disabled':''}>
+        <span ${state.refreshing?'class="spinner"':''}>🔄</span>${state.refreshing?'':''}
+      </button>
+    </div>
+  </div>`;
+
+  // Tabs
+  const tabs=[{id:'dashboard',icon:'📊',l:'Painel'},{id:'assets',icon:'💼',l:'Ativos'},{id:'signals',icon:'🎯',l:'Sinais'},{id:'news',icon:'📡',l:'Radar'},{id:'ai',icon:'🤖',l:'IA'}];
+  h+='<div class="tabs">'+tabs.map(t=>`<button class="tab ${state.tab===t.id?'active':''}" onclick="state.tab='${t.id}';render()"><div class="tab-icon">${t.icon}</div>${t.l}</button>`).join('')+'</div>';
+
+  h+='<div style="padding:14px">';
+
+  // ===== DASHBOARD =====
+  if(state.tab==='dashboard'){
+    h+=`<div style="display:flex;flex-direction:column;gap:10px">
+      <div class="card" style="box-shadow:0 0 20px #6366f108">
+        <div style="font-size:10px;color:var(--sub);text-transform:uppercase;letter-spacing:.1em">Patrimônio Atual</div>
+        <div style="font-size:28px;font-weight:800;letter-spacing:-.03em;margin-top:4px">${fmt(totC)}</div>
+        <div style="display:flex;gap:8px;margin-top:6px;align-items:baseline;flex-wrap:wrap">
+          <span style="font-size:14px;font-weight:700" class="${plClass}">${fmt(totPL)}</span>
+          <span style="font-size:11px;padding:2px 8px;border-radius:6px;font-weight:700;background:${totPL>=0?'var(--green)':'var(--red)'}20" class="${plClass}">${fmtP(totP)}</span>
+          <span style="font-size:10px;color:var(--sub)">de ${fmt(totI)}</span>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card"><div style="font-size:9px;color:var(--sub);text-transform:uppercase">Renda/Mês</div>
+          <div style="font-size:20px;font-weight:700;color:var(--green);margin-top:4px">${fmt(totDiv)}</div></div>
+        <div class="card"><div style="font-size:9px;color:var(--sub);text-transform:uppercase">Ativos</div>
+          <div style="font-size:20px;font-weight:700;margin-top:4px">${comp.length} <span style="font-size:12px;color:var(--sub)">em ${Object.keys(byType).length} classes</span></div></div>
+      </div>
+      <div class="card"><div style="font-size:12px;font-weight:700;margin-bottom:10px">Alocação</div>`;
+    Object.entries(byType).sort((a,b)=>b[1].cur-a[1].cur).forEach(([ty,d])=>{
+      const pct=d.cur/totC*100;
+      h+=`<div style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
+          <span style="color:var(--sub)">${ty} (${d.items.length})</span>
+          <span style="font-weight:600">${pct.toFixed(1)}% — ${fmt(d.cur)}</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(pct,100)}%;background:${typeColors[ty]}"></div></div>
+      </div>`;
+    });
+    h+=`</div><div class="card"><div style="font-size:12px;font-weight:700;margin-bottom:8px">Macro</div>`;
+    macro.forEach((d,i)=>{
+      h+=`<div style="display:flex;justify-content:space-between;padding:8px 0;${i<2?'border-bottom:1px solid var(--border)':''}">
+        <div><div style="font-size:12px;font-weight:600">${d.label}</div><div style="font-size:10px;color:var(--sub)">${d.note}</div></div>
+        <div style="font-size:14px;font-weight:700;color:var(--accent)">${d.value}</div></div>`;
+    });
+    h+=`</div></div>`;
+  }
+
+  // ===== ATIVOS =====
+  if(state.tab==='assets'){
+    h+=`<div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn btn-accent btn-full" onclick="refreshPrices()" ${state.refreshing?'disabled':''}>
+        <span ${state.refreshing?'class="spinner"':''}style="font-size:16px">🔄</span>
+        ${state.refreshing?'Buscando cotações na web...':'Atualizar Todos os Preços'}
+      </button>`;
+
+    Object.entries(byType).forEach(([ty,data])=>{
+      h+=`<div class="card" style="padding:0;overflow:hidden">
+        <div style="padding:10px 14px;background:${typeColors[ty]}12;border-bottom:1px solid var(--border);display:flex;justify-content:space-between">
+          <span style="font-size:12px;font-weight:700;color:${typeColors[ty]}">${typeLabels[ty]}</span>
+          <span style="font-size:10px;color:var(--sub)">${data.items.length} ativo${data.items.length>1?'s':''} • ${fmt(data.cur)}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:2px;padding:5px 12px;background:var(--bg)">
+          <div style="font-size:9px;color:var(--sub);font-weight:700;text-transform:uppercase">Ativo</div>
+          <div style="font-size:9px;color:var(--sub);font-weight:700;text-transform:uppercase;text-align:right">Qtd</div>
+          <div style="font-size:9px;color:var(--sub);font-weight:700;text-transform:uppercase;text-align:right">PM</div>
+          <div style="font-size:9px;color:var(--sub);font-weight:700;text-transform:uppercase;text-align:right">Atual</div>
+        </div>`;
+
+      data.items.forEach(a=>{
+        const s=signal(a.plP);
+        const open=state.expanded===a.t;
+        const isU=a.cur==='USD';
+        const pre=isU?'US$':'R$';
+        const qd=a.q<1?a.q.toFixed(8):a.q<100?fmtN(a.q,2):String(a.q);
+        const ad=a.pm>=1000?fmtN(a.pm,0):fmtN(a.pm,2);
+        const cd=a.cp>=1000?fmtN(a.cp,0):fmtN(a.cp,2);
+        const adB=isU?fmtN(a.pm*USDBRL,2):'';
+        const cdB=isU?fmtN(a.cp*USDBRL,2):'';
+        const plUSD=isU?(a.cp-a.pm)*a.q:0;
+
+        h+=`<div class="asset-grid" onclick="state.expanded=state.expanded==='${a.t}'?null:'${a.t}';render()">
+          <div>
+            <div style="display:flex;align-items:center;gap:5px">
+              <span style="font-size:13px;font-weight:700">${a.t}</span>
+              <span class="tag" style="font-size:8px;background:${s.c}20;color:${s.c}">${fmtP(a.plP)}</span>
+            </div>
+            <div style="font-size:9px;color:var(--sub)">${a.sec}${isU?' 🇺🇸':''}</div>
+          </div>
+          <div style="text-align:right;font-size:12px;font-weight:600" class="tnum">${qd}</div>
+          <div style="text-align:right" class="tnum">
+            <div style="font-size:11px;color:var(--sub)">${pre} ${ad}</div>
+            ${isU?`<div style="font-size:9px;color:var(--sub);opacity:.6">R$ ${adB}</div>`:''}
+          </div>
+          <div style="text-align:right" class="tnum">
+            <div style="font-size:12px;font-weight:700" class="${a.cp>=a.pm?'up':'dn'}">${pre} ${cd}</div>
+            ${isU?`<div style="font-size:9px;color:var(--sub);opacity:.6">R$ ${cdB}</div>`:''}
+          </div>
+        </div>`;
+
+        if(open){
+          h+=`<div class="expand"><div class="expand-grid">
+            <div><span style="color:var(--sub)">Investido: </span><span style="font-weight:600">${fmt(a.inv)}</span>
+              ${isU?`<div style="font-size:10px;color:var(--sub)">${fmtU(a.q*a.pm)}</div>`:''}</div>
+            <div><span style="color:var(--sub)">Valor atual: </span><span style="font-weight:600">${fmt(a.cur)}</span>
+              ${isU?`<div style="font-size:10px;color:var(--sub)">${fmtU(a.q*a.cp)}</div>`:''}</div>
+            <div><span style="color:var(--sub)">P&L: </span><span style="font-weight:700" class="${a.pl>=0?'up':'dn'}">${fmt(a.pl)}</span>
+              ${isU?`<div style="font-size:10px" class="${plUSD>=0?'up':'dn'}">${fmtU(plUSD)}</div>`:''}</div>
+            ${a.dy>0?`<div><span style="color:var(--sub)">DY 12m: </span>${a.dy}%</div>`:''}
+            ${a.mDiv>0?`<div><span style="color:var(--sub)">Div/mês: </span><span class="up">${fmt(a.mDiv)}</span>
+              ${isU?`<div style="font-size:10px;color:var(--sub)">${fmtU(a.div*a.q)}</div>`:''}</div>`:''}
+            ${isU?`<div><span style="color:var(--sub)">Câmbio: </span>R$ ${fmtN(USDBRL,2)}/US$</div>`:''}
+          </div>
+          <div class="signal-badge" style="background:${s.c}12;border:1px solid ${s.c}30">
+            <span style="font-weight:700;color:${s.c}">${s.i} ${s.l}</span>
+            <span style="color:var(--sub);margin-left:6px">${s.d}</span>
+          </div></div>`;
+        }
+      });
+
+      const tyPL=data.inv>0?((data.cur/data.inv)-1)*100:0;
+      h+=`<div style="padding:8px 14px;background:var(--border)40;display:flex;justify-content:space-between;font-size:11px">
+        <span style="color:var(--sub)">Total ${ty}</span>
+        <div style="display:flex;gap:12px">
+          <span style="font-weight:600">${fmt(data.cur)}</span>
+          <span style="font-weight:600" class="${tyPL>=0?'up':'dn'}">${fmtP(tyPL)}</span>
+        </div>
+      </div></div>`;
+    });
+    h+=`</div>`;
+  }
+
+  // ===== SINAIS =====
+  if(state.tab==='signals'){
+    h+=`<div class="card"><div style="font-size:12px;font-weight:700;margin-bottom:4px">Sinais de Ação</div>
+      <div style="font-size:10px;color:var(--sub);margin-bottom:12px">≥30% realizar • ≥15% monitorar • ≤-40% avaliar saída • ≤-15% atenção</div>`;
+    [...comp].sort((a,b)=>a.plP-b.plP).forEach(a=>{
+      const s=signal(a.plP);
+      h+=`<div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:20px">${s.i}</span>
+          <div><div style="font-size:13px;font-weight:700">${a.t}</div><div style="font-size:10px;color:var(--sub)">${a.ty} • ${a.sec}</div></div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:11px;font-weight:700;color:${s.c}">${s.l}</div>
+          <div style="font-size:11px" class="${a.pl>=0?'up':'dn'}">${fmtP(a.plP)} (${fmt(a.pl)})</div>
+        </div>
+      </div>`;
+    });
+    h+=`</div>`;
+  }
+
+  // ===== NEWS =====
+  if(state.tab==='news'){
+    h+=`<div class="card"><div style="font-size:12px;font-weight:700;margin-bottom:10px">Radar — Impactos na Carteira</div>`;
+    news.forEach((n,i)=>{
+      h+=`<div style="padding:10px 0;${i<news.length-1?'border-bottom:1px solid var(--border)':''}display:flex;gap:10px">
+        <span style="width:8px;height:8px;border-radius:50%;background:${impactColor(n.impact)};flex-shrink:0;margin-top:5px"></span>
+        <div>
+          <div style="display:flex;gap:5px;margin-bottom:3px">
+            <span class="tag" style="background:var(--border);color:var(--sub)">${n.cat}</span>
+            ${n.tk?`<span class="tag" style="background:var(--accent)20;color:var(--accent)">${n.tk}</span>`:''}
+          </div>
+          <div style="font-size:12px;line-height:1.4">${n.title}</div>
+        </div>
+      </div>`;
+    });
+    h+=`</div>`;
+  }
+
+  // ===== AI =====
+  if(state.tab==='ai'){
+    h+=`<div style="display:flex;flex-direction:column;gap:10px">
+      <div class="card"><div style="font-size:12px;font-weight:700;margin-bottom:4px">Assessor IA</div>
+      <div style="font-size:10px;color:var(--sub);margin-bottom:10px">Análises sob medida para sua carteira real.</div>`;
+    aiQuestions.forEach(q=>{
+      h+=`<button style="display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;margin-bottom:6px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);cursor:pointer;font-size:12px;font-weight:500;text-align:left;font-family:inherit" onclick="askAI('${q.q.replace(/'/g,"\\'")}')" ${state.aiLoading?'disabled':''}>
+        <span style="font-size:16px">${q.icon}</span> ${q.label}</button>`;
+    });
+    h+=`</div>`;
+
+    if(state.aiLoading||state.aiResponse){
+      h+=`<div class="card" style="border-color:var(--accent)40">
+        <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--accent)">${state.aiLoading?'Analisando...':'Análise'}</div>`;
+      if(state.aiLoading){
+        h+=`<div style="display:flex;gap:6px;justify-content:center;padding:20px">
+          <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1s 0s infinite"></div>
+          <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1s .2s infinite"></div>
+          <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1s .4s infinite"></div></div>`;
+      }else{
+        h+=`<div style="font-size:12px;line-height:1.65;color:var(--sub);white-space:pre-wrap">${state.aiResponse.replace(/</g,'&lt;')}</div>`;
+      }
+      h+=`</div>`;
+    }
+    h+=`</div>`;
+  }
+
+  h+=`</div>`; // close padding div
+
+  // Settings modal
+  if(state.showSettings){
+    h+=`<div class="modal-overlay" onclick="if(event.target===this){state.showSettings=false;render()}">
+      <div class="modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <div style="font-size:14px;font-weight:700">⚙️ Configurações</div>
+          <button style="background:none;border:none;color:var(--sub);font-size:20px;cursor:pointer" onclick="state.showSettings=false;render()">✕</button>
+        </div>
+        <div style="margin-bottom:16px">
+          <div style="font-size:12px;font-weight:600;margin-bottom:2px">API Key da Anthropic</div>
+          <div style="font-size:10px;color:var(--sub);margin-bottom:4px">Necessária para atualizar preços e usar o Assessor IA. Fica salva apenas no seu aparelho.</div>
+          <input type="password" id="apiKeyInput" value="${state.apiKey}" placeholder="sk-ant-api03-..." oninput="state.apiKey=this.value">
+        </div>
+        <button class="btn btn-accent btn-full" onclick="localStorage.setItem('marco_api_key',state.apiKey);state.showSettings=false;render()">
+          💾 Salvar
+        </button>
+        <div style="font-size:10px;color:var(--sub);margin-top:10px;text-align:center">
+          Obtenha sua key em <a href="https://console.anthropic.com/settings/keys" target="_blank" style="color:var(--accent)">console.anthropic.com</a>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('app').innerHTML=h;
+}
+
+// ====== INIT ======
+render();
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
